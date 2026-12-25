@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TOPBINS</title>
+<meta name="description" content="A 3D football match for your phone. 24 nations, a cup, a shoot-out, and top bins.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TOPBINS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c5a33">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="icons/splash-2796x1290.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="icons/splash-2622x1206.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="icons/splash-2868x1320.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="icons/splash-2556x1179.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="icons/splash-2532x1170.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="icons/splash-2436x1125.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="css/game.css">
+</head><body>
+<div id="root">
+ <canvas id="gl"></canvas>
+ <div id="fade"></div>
+ <div id="hud" hidden>
+  <div id="score"><i id="cA"></i><b id="nA"></b><span id="sA">0</span><span id="sB">0</span><b id="nB"></b><i id="cB"></i><em id="clock">0:00</em></div>
+  <div id="pens" hidden></div>
+  <button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <div id="who"><b id="whoN"></b><span id="whoS"><i></i></span></div>
+  <canvas id="radar" width="260" height="168"></canvas>
+  <div id="toast"></div>
+  <div id="fps" hidden></div>
+ </div>
+ <div id="pad" hidden><div id="stick"><i></i></div><div id="btns"></div></div>
+ <div id="frame" hidden><svg viewBox="0 0 300 118"><rect class="bk" x="13" y="11" width="274" height="101"/><path class="net" d="M30 12V112M50 12V112M70 12V112M90 12V112M110 12V112M130 12V112M150 12V112M170 12V112M190 12V112M210 12V112M230 12V112M250 12V112M270 12V112M14 28H286M14 44H286M14 60H286M14 76H286M14 92H286M14 108H286"/><rect class="tb" x="14" y="12" width="62" height="36"/><rect class="tb" x="224" y="12" width="62" height="36"/><path class="post" d="M10 112V8H290V112"/><circle id="spot" r="9" cx="150" cy="70"/></svg></div>
+ <div id="big"></div>
+ <div id="menus"></div>
+ <div id="load"><div class="lgoal"><h1>TOPBINS</h1></div><p id="loadT">Getting the ground ready</p><div class="lbar"><i></i></div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/install.js"></script>
+</body></html>
