@@ -1,7 +1,10 @@
 // Offline copy, and a one-time hint about adding the game to the home screen.
 const alone=matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone;
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let fresh=false;
+ navigator.serviceWorker.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+ // a new version has arrived: switch to it, but never in the middle of a match
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)fresh=true});setInterval(()=>{if(fresh&&window.TB?.mode==='menu'&&window.TB.ui.cur==='home'){fresh=false;location.reload()}},1500)}
 navigator.storage?.persist?.().catch(()=>{});
 let seen=0;try{seen=localStorage.getItem('tbInstall')}catch{}
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show('Install TOPBINS to play full screen and offline.','Install',()=>ask.prompt())});

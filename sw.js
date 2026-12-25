@@ -1,5 +1,5 @@
 // Keeps a full offline copy. Change VERSION whenever any file changes, or phones keep the old one.
-const VERSION='2e1244066e';
+const VERSION='91c6599d69';
 const FILES=[
 "./",
 "css/game.css",
