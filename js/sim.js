@@ -10,7 +10,7 @@ export const FORM={
  '4-2-3-1':[['GK',0,0],['LB',.12,.8],['CB',0,.28],['CB',0,-.28],['RB',.12,-.8],['DM',.33,.26],['DM',.33,-.26],['LW',.74,.8],['AM',.72,0],['RW',.74,-.8],['ST',1,0]],
  '3-5-2':[['GK',0,0],['CB',.02,.48],['CB',0,0],['CB',.02,-.48],['LM',.48,.88],['CM',.42,.34],['DM',.3,0],['CM',.42,-.34],['RM',.48,-.88],['ST',.98,.22],['ST',.98,-.22]],
  '5-3-2':[['GK',0,0],['LB',.2,.86],['CB',.02,.44],['CB',0,0],['CB',.02,-.44],['RB',.2,-.86],['CM',.46,.42],['DM',.36,0],['CM',.46,-.42],['ST',.96,.22],['ST',.96,-.22]]};
-export const LEVELS=[{n:'Amateur',spd:.90,re:.52,err:2.4,gk:.70,press:.5,think:.55,tk:.45,gap:1.5,near:0.3,leg:0.78},{n:'Pro',spd:.95,re:.40,err:1.8,gk:.82,press:.7,think:.40,tk:.62,gap:1.25,near:0.25,leg:0.86},{n:'World class',spd:.99,re:.27,err:1.25,gk:.95,press:.92,think:.26,tk:.88,gap:1.08,near:0.19,leg:0.94},{n:'Legend',spd:1.02,re:.15,err:.9,gk:1.07,press:1.1,think:.16,tk:1.1,gap:1,near:0.13,leg:1}];
+export const LEVELS=[{n:'Amateur',spd:.90,re:.52,err:2.4,gk:.70,press:.5,think:.55,tk:.45,gap:1.5,near:0.3,leg:.78,brush:.18},{n:'Pro',spd:.95,re:.40,err:1.8,gk:.82,press:.7,think:.40,tk:.62,gap:1.25,near:0.25,leg:.86,brush:.32},{n:'World class',spd:.99,re:.27,err:1.25,gk:.95,press:.92,think:.26,tk:.88,gap:1.08,near:0.19,leg:.94,brush:.62},{n:'Legend',spd:1.02,re:.15,err:.9,gk:1.07,press:1.1,think:.16,tk:1.1,gap:1,near:0.13,leg:1,brush:.95}];
 // ---- ball flight
 const GA=.5,GB=.24;
 function fly(b,dt){const gr=b.y<=BR+.004&&abs(b.vy)<.45;
@@ -157,7 +157,7 @@ export class Match{
   contacts(dt){const b=this.b,O=this.owner;
     if(this.hold)return;
     if(O){for(const q of this.opp(O.team).P){if(q.off||q.act||q.stun>0||q.cool>0)continue;const d=hypot(b.x-q.x-sin(q.face)*.22,b.z-q.z-cos(q.face)*.22);if(q.gk&&this.inBox(q)&&d<1.0&&b.y<1.6&&!(O.act&&O.act.kind==='shot'&&O.act.fire)){this.gkGrab(q);return}
-        if(d<.62){const od=hypot(b.x-O.x,b.z-O.z);const adv=clamp((od-hypot(b.x-q.x,b.z-q.z))*1.6+.35,.05,1.4);const human=q.team.human&&q===q.team.ctrl;const r=(1.15+2*(this.skill(q,'def')-this.skill(O,'dri')))*adv*(human?1.25:q.team.human?.8:this.lv.tk*.95);if(this.rnd()<r*dt*1.5*(O.team.human&&O.act&&O.act.fire?.3:1)){this.steal(q,O,.35);return}}}
+        if(d<.62){const od=hypot(b.x-O.x,b.z-O.z);const adv=clamp((od-hypot(b.x-q.x,b.z-q.z))*1.6+.35,.05,1.4);const human=q.team.human&&q===q.team.ctrl;const r=(1.15+2*(this.skill(q,'def')-this.skill(O,'dri')))*adv*(human?1.25:q.team.human?.8:this.lv.tk*(O.team.human?this.lv.brush:.95));if(this.rnd()<r*dt*1.5*(O.team.human&&O.act&&O.act.fire?.3:1)){this.steal(q,O,.35);return}}}
       return}
     const sp=hypot(b.vx,b.vy,b.vz);let best=null,bd=9;
     for(const p of this.all){if(p.off||p.cool>0||p.stun>.25)continue;const a=p.act;if(a&&!(a.kind==='trap'&&a.ct>(a.contact??0)))continue;const dx=b.x-p.x,dz=b.z-p.z,d=hypot(dx,dz);if(d>1.7)continue;
@@ -258,7 +258,7 @@ export class Match{
   chase(p,dt){const b=this.b,m=p.m;const vm=this.vmax(p);if(this.aerial(p,false))return;const close=hypot(b.x-p.x,b.z-p.z);let x=m.x,z=m.z;const slack=m.t-m.need;let sp=vm;if(p===this.passTo&&this.lastTeam===p.team.i){// come to the ball, but do not overrun it
       const no=this.nearOpp(p);const w=clamp(slack*1.6,0,1)*(no&&no[0]<4.5?.25:1);sp=lerp(vm,3.2,w)}this.go(p,x,z,sp,.12);if(slack>.5&&close>3)p.fb=1}
   pressBall(p,O,dt,lvp){const b=this.b,d=p.team.dir,gx=-d*HL,D=hypot(b.x-p.x,b.z-p.z);const vx=gx-O.x,vz=-O.z*.8,n=hypot(vx,vz)||1;const goalSide=(p.x-O.x)*d<0;const stand=D>5?1.6:.75;let x=O.x+O.vx*.32+vx/n*stand,z=O.z+O.vz*.32+vz/n*stand;const vm=this.vmax(p);let sp=vm*(D>9?1:lerp(.82,1,clamp(lvp-.3,0,1)));if(!goalSide)sp=vm;
-    this.go(p,x,z,sp,.1);p.fb=D<5.5&&goalSide?1:0;if(D<1.75&&p.cool<=0&&!p.act&&!(O.gk&&this.hold)){const r=(p.team.human?.9:.75*lvp+.35)*(goalSide?1.1:.5);if(this.rnd()<r*dt*1.9)this.tackle(p)}
+    this.go(p,x,z,sp,.1);p.fb=D<5.5&&goalSide?1:0;if(D<1.75&&p.cool<=0&&!p.act&&!(O.gk&&this.hold)){const r=(p.team.human?.9:(.75*lvp+.35)*(O.team.human?.45+.55*this.lv.brush:1))*(goalSide?1.1:.5);if(this.rnd()<r*dt*1.9)this.tackle(p)}
     else if(D<3&&!goalSide&&this.rnd()<dt*.24*lvp&&p.x*d<14&&!this.inBox(p))this.slide(p)}
   // ---------- meeting the ball in the air or first time
   aerial(p,human){const b=this.b;if(p.act||this.owner||p.cool>0)return false;const P=this.forecast(),age=this.t-this.predAt,T=p.team;const near=hypot(b.x-p.x,b.z-p.z);if(near>16)return false;const gx=T.dir*HL,Dg=hypot(gx-p.x,p.z);
