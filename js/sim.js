@@ -51,7 +51,7 @@ export class Match{
   // ---------- passing
   mateFor(p,ax,az,mode,wide){let best=null,bs=-1e9;const T=p.team,d=T.dir,m=hypot(ax,az);const fx=m>.2?ax/m:sin(p.face),fz=m>.2?az/m:cos(p.face);
     for(const q of T.P){if(q===p||q.off)continue;const lead=mode==='through'?.9:.45,x=q.x+q.vx*lead-p.x+(mode==='through'?d*5:0),z=q.z+q.vz*lead-p.z,D=hypot(x,z);if(D<3||D>(mode==='lob'?62:46))continue;const c=(x*fx+z*fz)/D;if(c<(wide?-.5:.35))continue;
-      const T0=D/14,s=this.laneRisk(p,p.x+x,p.z+z,T0+.1,mode==='lob',q);let v=c*c*c*3.2-abs(D-16)*.022-s*.75;if(mode==='through')v+=clamp((q.x-p.x)*d,-15,25)*.035;if(q.gk)v-=1.2;if(this.o.offside&&this.isOff(q))v-=mode==='through'?1.4:.8;if(v>bs){bs=v;best=q}}
+      const T0=D/14,s=this.laneRisk(p,p.x+x,p.z+z,T0+.1,mode==='lob',q);let v=c*c*c*3.2-abs(D-14)*.028-s*.85;if(T.human&&T.tgt===q&&mode==='pass')v+=.35;if(mode==='through')v+=clamp((q.x-p.x)*d,-15,25)*.035;if(q.gk)v-=1.2;if(this.o.offside&&this.isOff(q))v-=mode==='through'?1.4:.8;if(v>bs){bs=v;best=q}}
     return best||(wide?null:this.mateFor(p,ax,az,mode,1))}
   // chance that the other side gets to a pass first: walk along the lane until the receiver can meet it
   laneRisk(p,x,z,T,high,rec){const O=this.opp(p.team),re=.27+(O.human?.05:this.lv.re*.4);let r=0,r2=0;
@@ -168,7 +168,7 @@ export class Match{
     if(best){const p=best,rel=hypot(b.vx-p.vx,b.vz-p.vz);const mine=this.lastTeam===p.team.i;
       if(rel>15&&!mine&&this.rnd()<clamp((rel-13)/16,0,.75)*(1.3-this.skill(p,'def'))){const n=atan2(b.vx,b.vz)+this.R(.7),v=rel*(.25+.3*this.rnd());b.vx=sin(n)*v;b.vz=cos(n)*v;b.vy=this.rnd()*2.5;this.last=p;this.lastTeam=p.team.i;this.pred=null;this.why='block';p.cool=.3;if(this.shot){this.emit('block',{p});this.shot=null}this.offs=null;return}
       // buffered one-touch
-      const T=p.team;if(T.human&&p===T.ctrl&&T.buf&&this.t-T.buf.t<.9){const q=T.buf;T.buf=null;this.gain(p,1);if(this.owner!==p)return;this.act1(p,q,true);return}
+      const T=p.team;if(T.human&&p===T.ctrl&&T.buf&&this.t-T.buf.t<(p===this.passTo?2.6:.9)){const q=T.buf;T.buf=null;this.gain(p,1);if(this.owner!==p)return;this.act1(p,q,true);return}
       const wasShot=this.shot;this.gain(p);if(this.owner!==p)return;
       if(rel>6.5&&hypot(p.vx,p.vz)<6.2){const inc=wrap(atan2(-b.vx,-b.vz)-p.face);const list=abs(inc)<1?(hypot(p.vx,p.vz)<2?['trap/idle/000_IB000']:['trap/walk/000_D000_IB000_short']):['trap/walk/lastditch/000_D000_IB090_decel_short_lastditch','trap/sprint/000_D000_IB090_decel'];const n=list[floor(this.rnd()*list.length)],c=this.C[n];this.act(p,n,{mir:inc>0,t0:max(0,c.b[0]-.03),contact:c.b[0],kind:'trap',keep:.8,free:c.b[0]+.1,rate:1.15}).steer=9}
       if(wasShot&&!p.gk)this.emit('block',{p})}}
@@ -303,7 +303,7 @@ export class Match{
   skillMove(p,side){if(p.act||this.owner!==p)return;const q=this.nearOpp(p);let s=side;if(!s){s=1;if(q){s=wrap(atan2(q[1].x-p.x,q[1].z-p.z)-p.face)>0?-1:1}}const sp=max(3.6,hypot(p.vx,p.vz)*.9);p.skill={t:0,s,sp};const a=this.act(p,'movement/dribble/angled/newangles/D135_to_D-135_left',{kind:'spin',move:'glide',keep:1,rate:.62,mir:s<0});a.yaw=0;a.dur=.24;p.face=wrap(p.face+s*.32);const f=p.face;p.vx=sin(f)*sp;p.vz=cos(f)*sp;p.wx=sin(f);p.wz=cos(f);p.ws=sp;p.cool=.1;p.spin=.42;this.emit('skill',{p})}
   // ---------- human input. T.in={x,z,sprint}; presses arrive through press()
   human(T,dt){const I=T.in,p=T.ctrl,b=this.b;if(!p||p.off){this.control(T,this.nearest(T));return}const m=hypot(I.x,I.z);if(this.state!=='play')return;
-    const O=this.owner,mine=O===p;p.fb=0;if(T.buf&&this.t-T.buf.t>1.1)T.buf=null;
+    const O=this.owner,mine=O===p;p.fb=0;if(T.buf&&this.t-T.buf.t>(this.passTo===p?2.6:1.1))T.buf=null;
     if(p.gk&&(this.hold===p||!mine))return;
     // switch to the man on the ball automatically
     if(!O&&!this.hold&&this.passTo&&this.passTo.team===T&&!this.passTo.gk)this.control(T,this.passTo);
@@ -311,9 +311,11 @@ export class Match{
     if(p.act&&p.act.kind!=='trap'){p.wx=m>.1?I.x/m:0;p.wz=m>.1?I.z/m:0;p.ws=m>.1?5:0;return}
     const vm=this.vmax(p);let x=I.x,z=I.z,s=m<.12?0:(I.sprint?vm:lerp(2,mine?5.1:5.6,min(1,m*1.05)));
     if(!O&&!this.hold){// loose ball or a pass on its way: lean on assistance
-      const mt=this.meet(p);p.m=mt;if(this.aerial(p,true))return;if(mt){const ax=mt.x-p.x,az=mt.z-p.z,D=hypot(ax,az)||1,al=m>.12?(ax*I.x+az*I.z)/(D*m):1;const rec=this.passTo===p;const best=rec||this.nearest(T)===p;if(m<.12&&best||rec&&al>-.15&&D<14||al>.6&&D<9){const k=rec?.92:m<.12?1:.7;const sx=m<.12?ax/D:lerp(I.x/m,ax/D,k),sz=m<.12?az/D:lerp(I.z/m,az/D,k),n=hypot(sx,sz)||1;x=sx/n;z=sz/n;const slack=mt.t-mt.need;s=rec?lerp(vm,3.4,clamp(slack*1.5,0,1)):I.sprint||slack<.25?vm:5.4;if(D<.15)s=0;p.wx=x;p.wz=z;p.ws=s;return}}}
+      const mt=this.meet(p);p.m=mt;if(this.aerial(p,true))return;if(mt){const ax=mt.x-p.x,az=mt.z-p.z,D=hypot(ax,az)||1,al=m>.12?(ax*I.x+az*I.z)/(D*m):1;const rec=this.passTo===p&&this.lastTeam===T.i;if(rec){// a pass on its way to you: he meets it, whatever the thumb is doing
+        const no=this.nearOpp(p),slack=mt.t-mt.need,easy=clamp(slack*1.6,0,1)*(no&&no[0]<5?.2:1);p.wx=ax/D;p.wz=az/D;p.ws=D<.12?0:lerp(vm,3.4,easy);if(slack>.5&&D>3)p.fb=1;return}const best=this.nearest(T)===p;if(m<.12&&best||al>.6&&D<9){const k=m<.12?1:.7;const sx=m<.12?ax/D:lerp(I.x/m,ax/D,k),sz=m<.12?az/D:lerp(I.z/m,az/D,k),n=hypot(sx,sz)||1;x=sx/n;z=sz/n;const slack=mt.t-mt.need;s=I.sprint||slack<.25?vm:5.4;if(D<.15)s=0;p.wx=x;p.wz=z;p.ws=s;return}}}
     if(T.hold2&&O&&O.team!==T){// contain: hold the tackle button to shadow the carrier
       const gx=-T.dir*HL,vx=gx-O.x,vz=-O.z*.8,n=hypot(vx,vz)||1;this.go(p,O.x+O.vx*.3+vx/n*1.7,O.z+O.vz*.3+vz/n*1.7,vm,.1);if(m>.3){p.wx=lerp(p.wx,I.x/m,.45);p.wz=lerp(p.wz,I.z/m,.45)}p.fb=hypot(p.x-b.x,p.z-b.z)<5?1:0;return}
+    if(mine&&!p.act){if((T.tk=(T.tk||0)-dt)<=0){T.tk=.07;T.tgt=this.mateFor(p,I.x,I.z,'pass')}}else if(!mine)T.tgt=null;
     if(p.spin>0)p.spin-=dt;p.wx=m?x/m:0;p.wz=m?z/m:0;p.ws=s;if(!mine&&O&&O.team!==T&&!I.sprint&&hypot(p.x-b.x,p.z-b.z)<4.5)p.fb=1;if(mine&&this.pressure(p)>.5&&m<.12)p.fb=0}
   nearest(T,skip){const b=this.b,O=this.owner;let bp=null,bs=1e9;const bx=b.x+b.vx*.4,bz=b.z+b.vz*.4;for(const p of T.P){if(p.off||p.gk||p===skip||p.act?.kind==='down')continue;let s=hypot(p.x-bx,p.z-bz);if(O&&O.team!==T&&(p.x-O.x)*T.dir>1)s+=4;if(s<bs){bs=s;bp=p}}return bp||T.P[1]}
   // k: shoot|pass|through|lob|tackle|slide|switch|skill|rush
@@ -322,7 +324,7 @@ export class Match{
     if(mine&&(!p.act||p.act.kind==='trap'||p.act.kind==='spin'))return this.act1(p,{k,...o});
     if(k==='switch'){const O=this.owner;const c=T.P.filter(q=>!q.gk&&!q.off&&q!==p).sort((a,e)=>hypot(a.x-this.b.x,a.z-this.b.z)-hypot(e.x-this.b.x,e.z-this.b.z));this.control(T,c[0]);T.lastSwitch=this.t+.6;return}
     if(O_(this.owner,T)){if(k==='tackle')return this.tackle(p);if(k==='slide')return this.slide(p)}
-    if(['shoot','pass','through','lob'].includes(k)&&!(this.owner&&this.owner.team!==T))T.buf={k,t:this.t,...o};else if(!this.owner){if(k==='slide')this.slide(p);if(k==='tackle')this.tackle(p)}}
+    if(['shoot','pass','through','lob'].includes(k)&&!(this.owner&&this.owner.team!==T)){if(mine&&p.act&&p.act.ct*1<.10&&k!=='shoot'&&(p.act.kind==='pass'))return;T.buf={k,t:this.t,...o}}else if(!this.owner){if(k==='slide')this.slide(p);if(k==='tackle')this.tackle(p)}}
   act1(p,q,quick){const T=p.team,I=T.in;p.act=null;if(q.k==='shoot'){const far=hypot(T.dir*HL-p.x,p.z)>34;if(far&&q.az==null&&(q.pow||0)<.55)return this.doPass(p,this.mateFor(p,I.x,I.z,'through'),'highthrough');return this.doShot(p,{pow:q.pow??.5,az:q.az,ay:q.ay,sz:abs(I.z)>.3?I.z:null,finesse:q.finesse,quick})}
     if(q.k==='pass'){const w=p.x*T.dir>HL-20&&abs(p.z)>14&&(q.pow||0)>.45;if(w)return this.crossIn(p);if((q.pow||0)>.55)return this.doPass(p,this.mateFor(p,I.x,I.z,'lob'),'lob',{ang:hypot(I.x,I.z)>.2?atan2(I.x,I.z):p.face,dist:18+q.pow*22});return this.doPass(p,this.mateFor(p,I.x,I.z,'pass'),'pass',{ang:hypot(I.x,I.z)>.2?atan2(I.x,I.z):p.face,dist:14,quick:1})}
     if(q.k==='through'){const m=this.mateFor(p,I.x,I.z,'through');if(m&&!m.gk)m.run=2.2,m.rz=m.z;return this.doPass(p,m,(q.pow||0)>.5?'highthrough':'through',{ang:hypot(I.x,I.z)>.2?atan2(I.x,I.z):p.face,dist:20})}
