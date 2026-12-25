@@ -10,7 +10,7 @@ export const FORM={
  '4-2-3-1':[['GK',0,0],['LB',.12,.8],['CB',0,.28],['CB',0,-.28],['RB',.12,-.8],['DM',.33,.26],['DM',.33,-.26],['LW',.74,.8],['AM',.72,0],['RW',.74,-.8],['ST',1,0]],
  '3-5-2':[['GK',0,0],['CB',.02,.48],['CB',0,0],['CB',.02,-.48],['LM',.48,.88],['CM',.42,.34],['DM',.3,0],['CM',.42,-.34],['RM',.48,-.88],['ST',.98,.22],['ST',.98,-.22]],
  '5-3-2':[['GK',0,0],['LB',.2,.86],['CB',.02,.44],['CB',0,0],['CB',.02,-.44],['RB',.2,-.86],['CM',.46,.42],['DM',.36,0],['CM',.46,-.42],['ST',.96,.22],['ST',.96,-.22]]};
-export const LEVELS=[{n:'Amateur',spd:.90,re:.52,err:2.4,gk:.70,press:.5,think:.55,tk:.45,gap:1.5},{n:'Pro',spd:.95,re:.40,err:1.8,gk:.82,press:.7,think:.40,tk:.62,gap:1.25},{n:'World class',spd:.99,re:.27,err:1.25,gk:.95,press:.92,think:.26,tk:.88,gap:1.08},{n:'Legend',spd:1.02,re:.15,err:.9,gk:1.07,press:1.1,think:.16,tk:1.1,gap:1}];
+export const LEVELS=[{n:'Amateur',spd:.90,re:.52,err:2.4,gk:.70,press:.5,think:.55,tk:.45,gap:1.5,near:0.3,leg:0.78},{n:'Pro',spd:.95,re:.40,err:1.8,gk:.82,press:.7,think:.40,tk:.62,gap:1.25,near:0.25,leg:0.86},{n:'World class',spd:.99,re:.27,err:1.25,gk:.95,press:.92,think:.26,tk:.88,gap:1.08,near:0.19,leg:0.94},{n:'Legend',spd:1.02,re:.15,err:.9,gk:1.07,press:1.1,think:.16,tk:1.1,gap:1,near:0.13,leg:1}];
 // ---- ball flight
 const GA=.5,GB=.24;
 function fly(b,dt){const gr=b.y<=BR+.004&&abs(b.vy)<.45;
@@ -51,7 +51,7 @@ export class Match{
   // ---------- passing
   mateFor(p,ax,az,mode,wide){let best=null,bs=-1e9;const T=p.team,d=T.dir,m=hypot(ax,az);const fx=m>.2?ax/m:sin(p.face),fz=m>.2?az/m:cos(p.face);
     for(const q of T.P){if(q===p||q.off)continue;const lead=mode==='through'?.9:.45,x=q.x+q.vx*lead-p.x+(mode==='through'?d*5:0),z=q.z+q.vz*lead-p.z,D=hypot(x,z);if(D<3||D>(mode==='lob'?62:46))continue;const c=(x*fx+z*fz)/D;if(c<(wide?-.5:.35))continue;
-      const T0=D/14,s=this.laneRisk(p,p.x+x,p.z+z,T0+.1,mode==='lob',q);const hu=T.human&&mode!=='lob',ca=hu?min(1,c/.95):c;let v=ca*ca*ca*(hu?3.6:3.2)-abs(D-14)*.028-s*(hu?1.9:.85);if(T.human&&T.tgt===q&&mode==='pass')v+=.35;if(mode==='through')v+=clamp((q.x-p.x)*d,-15,25)*.035;if(q.gk)v-=1.2;if(this.o.offside&&this.isOff(q))v-=mode==='through'?1.4:.8;if(v>bs){bs=v;best=q}}
+      const T0=D/14,s=this.laneRisk(p,p.x+x,p.z+z,T0+.1,mode==='lob',q);const hu=T.human&&mode!=='lob',ca=hu?min(1,c/.95):c;let v=ca*ca*ca*(hu?3.6:3.2)-abs(D-14)*.028-s*(hu?2.3:.85)-(hu&&mode==='pass'?max(0,D-19)*.13:0);if(T.human&&T.tgt===q&&mode==='pass')v+=.35;if(mode==='through')v+=clamp((q.x-p.x)*d,-15,25)*.035;if(q.gk)v-=1.2;if(this.o.offside&&this.isOff(q))v-=mode==='through'?1.4:.8;if(v>bs){bs=v;best=q}}
     return best||(wide?null:this.mateFor(p,ax,az,mode,1))}
   // chance that the other side gets to a pass first: walk along the lane until the receiver can meet it
   laneRisk(p,x,z,T,high,rec){const O=this.opp(p.team),re=.27+(O.human?.05:this.lv.re*.4);let r=0,r2=0;
@@ -157,12 +157,12 @@ export class Match{
   contacts(dt){const b=this.b,O=this.owner;
     if(this.hold)return;
     if(O){for(const q of this.opp(O.team).P){if(q.off||q.act||q.stun>0||q.cool>0)continue;const d=hypot(b.x-q.x-sin(q.face)*.22,b.z-q.z-cos(q.face)*.22);if(q.gk&&this.inBox(q)&&d<1.0&&b.y<1.6&&!(O.act&&O.act.kind==='shot'&&O.act.fire)){this.gkGrab(q);return}
-        if(d<.62){const od=hypot(b.x-O.x,b.z-O.z);const adv=clamp((od-hypot(b.x-q.x,b.z-q.z))*1.6+.35,.05,1.4);const human=q.team.human&&q===q.team.ctrl;const r=(1.15+2*(this.skill(q,'def')-this.skill(O,'dri')))*adv*(human?1.25:q.team.human?.8:this.lv.tk*.95);if(this.rnd()<r*dt*1.5){this.steal(q,O,.35);return}}}
+        if(d<.62){const od=hypot(b.x-O.x,b.z-O.z);const adv=clamp((od-hypot(b.x-q.x,b.z-q.z))*1.6+.35,.05,1.4);const human=q.team.human&&q===q.team.ctrl;const r=(1.15+2*(this.skill(q,'def')-this.skill(O,'dri')))*adv*(human?1.25:q.team.human?.8:this.lv.tk*.95);if(this.rnd()<r*dt*1.5*(O.team.human&&O.act&&O.act.fire?.3:1)){this.steal(q,O,.35);return}}}
       return}
     const sp=hypot(b.vx,b.vy,b.vz);let best=null,bd=9;
     for(const p of this.all){if(p.off||p.cool>0||p.stun>.25)continue;const a=p.act;if(a&&!(a.kind==='trap'&&a.ct>(a.contact??0)))continue;const dx=b.x-p.x,dz=b.z-p.z,d=hypot(dx,dz);if(d>1.7)continue;
       if(p.gk&&this.inBox(p)&&d<.95&&b.y<2.1&&!(this.lastTeam===p.team.i&&this.why!=='head'&&this.last!==p&&this.why!=='def')){if(sp<17){this.gkGrab(p);return}}
-      const fd=hypot(dx-sin(p.face)*.25,dz-cos(p.face)*.25);const rv=hypot(b.vx-p.vx,b.vz-p.vz),alien=this.lastTeam!==p.team.i;if(alien&&this.kickT!=null&&this.t-this.kickT<.12)continue;if(b.y<.62&&fd<(alien?lerp(.80,.52,clamp((rv-6)/10,0,1)):.80)+(p===this.passTo?.2:0)){if(d<bd){bd=d;best=p}}
+      const fd=hypot(dx-sin(p.face)*.25,dz-cos(p.face)*.25);const rv=hypot(b.vx-p.vx,b.vz-p.vz),alien=this.lastTeam!==p.team.i;const vs=alien&&!p.team.human&&this.teams[this.lastTeam].human;if(alien&&this.kickT!=null&&this.t-this.kickT<(vs?this.lv.near:.12))continue;if(b.y<.62&&fd<(alien?lerp(.80,.52,clamp((rv-6)/10,0,1))*(vs?this.lv.leg:1):.80)+(p===this.passTo?.2:0)){if(d<bd){bd=d;best=p}}
       // blocks
       else if(sp>13&&d<.36&&b.y<1.75&&p!==this.last&&!p.gk){const n=atan2(b.vx,b.vz)+PI+this.R(1.1),v=sp*(.18+this.rnd()*.25);if(this.offs&&this.offs.team===p.team&&this.offs.set.includes(p))return this.offside(p);b.vx=sin(n)*v;b.vz=cos(n)*v;b.vy=abs(b.vy)*.4+this.rnd()*3;b.s=0;if(this.shot&&this.rnd()<.45){const g=sign(b.x);b.vx=g*(5+this.rnd()*7);b.vz=(this.rnd()<.5?-1:1)*(4+this.rnd()*5);b.vy=2+this.rnd()*4}const was=this.shot;this.pred=null;this.last=p;this.lastTeam=p.team.i;this.why='block';p.cool=.3;if(was){this.emit('block',{p});this.shot=null}return}}
     if(best){const p=best,rel=hypot(b.vx-p.vx,b.vz-p.vz);const mine=this.lastTeam===p.team.i;
